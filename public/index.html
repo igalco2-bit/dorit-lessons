@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מערכת השיעורים של דורית</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<meta name="theme-color" content="#1f4fbf">
+<meta name="apple-mobile-web-app-title" content="שיעורים">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1522);--ink:light-dark(#14213d,#e8ecf6);--soft:light-dark(#5a6680,#9aa6c0);
+--blue:light-dark(#1f4fbf,#7da2ff);--head:light-dark(#1f4fbf,#16234a);--paper:light-dark(#f2f5fc,#182033);
+--line:light-dark(#d8e0f0,#2a3550);--red:light-dark(#d23434,#ff7a7a);--redBg:light-dark(#fde8e8,#3a1d22);
+--ok:light-dark(#18794e,#6fd3a2);--okBg:light-dark(#e3f5ec,#123526);--free:light-dark(#fff6d6,#332c12);--freeInk:light-dark(#8a5d00,#ffd76a);--card:light-dark(#fff,#1a2337)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Assistant,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,Assistant,Arial,sans-serif;line-height:1.1;margin:0}
+header{background:var(--head);color:#fff;padding:16px max(4vw,16px) 0}
+header h1{font-size:clamp(24px,4vw,34px)}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:12px}
+nav a{flex:none;color:#dbe5ff;text-decoration:none;padding:10px 14px;border-radius:10px 10px 0 0;font-weight:600}
+nav a.on{background:var(--bg);color:var(--blue)}
+nav a:focus-visible{outline:3px solid #fff}
+main{padding:18px max(4vw,16px) 40px;max-width:1240px;margin-inline:auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.bar h2{font-size:clamp(22px,3vw,28px);margin-inline-end:auto}
+button,.btn{font:600 16px Assistant,sans-serif;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.g,.btn.g{background:transparent;color:var(--blue)}
+button.r{background:var(--red);border-color:var(--red)}
+button.ok{background:var(--ok);border-color:var(--ok)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.cell:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input,select,textarea{font:16px Assistant,sans-serif;padding:9px 11px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+textarea{min-height:90px}
+label{display:block;font-weight:600;font-size:15px}
+label>input,label>select,label>textarea{margin-top:4px}
+.week{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:700px){.week{grid-template-columns:minmax(0,1fr)}}
+.dh{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--paper);border-radius:10px;padding:6px 10px;margin-bottom:8px}
+.dh b{font:700 17px Rubik,sans-serif}
+.dh button{min-height:36px;padding:4px 10px;font-size:14px}
+.dh.isoff{background:var(--redBg)}
+.cell{display:flex;gap:10px;align-items:center;width:100%;text-align:start;background:var(--paper);color:var(--ink);border:0;border-inline-start:5px solid var(--blue);border-radius:10px;padding:9px 12px;margin-bottom:8px;min-height:62px;font-weight:400}
+.cell time{font-weight:700;color:var(--blue);flex:none;width:46px}
+.cell b{display:block;font-size:16px}
+.cell small{color:var(--soft);font-size:14px}
+.cell.free{background:var(--free);border-color:#e0a800}.cell.free b{color:var(--freeInk)}
+.cell.cx{opacity:.55;border-color:var(--soft)}.cell.cx b{text-decoration:line-through}
+.cell.paid{border-color:var(--ok)}.cell.unpaid{border-color:var(--red)}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;font-weight:600;background:var(--paper);color:var(--soft)}
+.tag.ok{background:var(--okBg);color:var(--ok)}.tag.no{background:var(--redBg);color:var(--red)}.tag.tmp{background:var(--free);color:var(--freeInk)}
+.list>div{border-bottom:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center}
+.list time{font-weight:700;color:var(--blue)}
+.list small{display:block;color:var(--soft)}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.acts button{min-height:40px;padding:6px 12px;font-size:15px}
+@media(max-width:640px){.list>div{grid-template-columns:48px minmax(0,1fr)}.list .acts{grid-column:1/-1}}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card)}
+.card h3{font-size:19px;margin-bottom:4px}
+.card p{margin:2px 0;font-size:15px;color:var(--soft)}
+.card p b{color:var(--ink);font-weight:600}
+.card .acts{margin-top:10px}
+a{color:var(--blue)}
+.kpis{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.kpi{flex:1 1 160px;background:var(--paper);border-radius:12px;padding:12px 16px}
+.kpi span{color:var(--soft);font-size:14px}.kpi b{display:block;font:700 28px/1.1 Rubik,sans-serif}
+.kpi.acc b{color:var(--red)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:start}
+th{color:var(--soft);font-weight:600;font-size:14px}
+.n{text-align:end;font-variant-numeric:tabular-nums}
+tfoot td{font-weight:700;border-top:2px solid var(--ink)}
+.months{display:grid;gap:6px;margin-top:8px;max-width:760px}
+.m{display:grid;grid-template-columns:64px minmax(0,1fr) 84px;gap:8px;align-items:center;font-size:15px}
+.m div{height:16px;border-radius:4px;background:var(--blue);min-width:2px}
+.m em{font-style:normal;text-align:end;font-variant-numeric:tabular-nums}
+.empty{background:var(--paper);border-radius:12px;padding:22px;text-align:center;color:var(--soft)}
+.note{background:var(--paper);border-inline-start:4px solid var(--blue);padding:10px 14px;border-radius:8px;margin:0 0 14px}
+#ov{position:fixed;inset:0;background:rgba(5,12,30,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;z-index:20;overflow-y:auto}
+#ov.on{display:flex}
+#box{background:var(--bg);color:var(--ink);border-radius:16px;width:min(560px,100%);padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+#box h3{font-size:21px;margin-bottom:8px;padding-inline-end:40px}
+#box .x{position:absolute}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:520px){.grid2{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:8px 12px 12px;margin:0 0 12px}
+legend{font-weight:700;color:var(--blue);padding:0 6px}
+.radio{display:flex;gap:8px;align-items:center;font-weight:400;margin-top:6px}
+.radio input{width:auto;min-height:0}
+.sep{border-top:1px solid var(--line);margin:14px 0;padding-top:14px}
+#toast{position:fixed;bottom:16px;inset-inline:16px;margin:auto;max-width:420px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;display:none;z-index:30;text-align:center}
+#banner{display:none;background:var(--redBg);color:var(--red);padding:10px max(4vw,16px);font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+ <h1>השיעורים של דורית</h1>
+ <nav id="nav" aria-label="מסכים">
+  <a href="#week">לוח שבועי</a><a href="#today">היום</a><a href="#students">תלמידים</a><a href="#payments">תשלומים</a><a href="#reminders">תזכורות</a><a href="#waiting">ממתינים</a>
+ </nav>
+</header>
+<div id="banner" role="status"></div>
+<main id="main"><div class="empty">טוען את הנתונים…</div></main>
+<div id="ov" role="dialog" aria-modal="true"><div id="box"></div></div>
+<footer style="text-align:center;padding:10px 16px 30px;color:var(--soft);font-size:14px"><button class="g" id="bk" style="min-height:40px">הורדת גיבוי</button> <button class="g" id="lo" style="min-height:40px">יציאה</button></footer>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const today=()=>ymd(new Date());
+const DAYN=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+const MON=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+const H=['14:00','15:00','16:00','17:00','18:00'];
+const TIMES={0:H,2:H,4:['14:30','15:30','16:30','17:30','18:30']};
+const METHODS=['ביט','פייבוקס','מזומן'];
+const GRADES=['',"א'","ב'","ג'","ד'","ה'","ו'","ז'","ח'","ט'","י'",'י"א','י"ב','אחר'];
+const DEF_TPL='שלום {נמען}, תזכורת: ל{תלמיד} יש שיעור ביום {יום} {תאריך} בשעה {שעה}. נתראה, דורית';
+const dm=s=>{const d=pd(s);return d.getDate()+'.'+(d.getMonth()+1)};
+const nis=n=>Math.round(n||0).toLocaleString('he-IL')+' ₪';
+const S={students:{},slots:{},lessons:{},off:{},prepay:{},settings:{}};
+let db=null,loaded=false,wk=addD(new Date(),-new Date().getDay()),tdDate=today(),pm=new Date().getMonth(),py=new Date().getFullYear(),remDate=null,stFilter='active',stSearch='';
+
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)};
+async function save(fn){if(!db){toast('אין חיבור לשמירה');return false}try{await fn();return true}catch(e){if(e?.code!=='unauth')toast('השמירה נכשלה. בדקי את החיבור לאינטרנט ונסי שוב');return false}}
+const key=(d,t)=>d+'_'+t.replace(':','');
+const sname=st=>st?st.name:'תלמיד שהוסר';
+
+function slotOf(date,time){const w=pd(date).getDay();for(const[id,s]of Object.entries(S.slots))if(s.day===w&&s.time===time&&s.from<=date&&(!s.to||date<s.to))return{id,...s};return null}
+function info(date,time){
+ const k=key(date,time),L=S.lessons[k],sl=slotOf(date,time),off=S.off[date];
+ const sid=L?.temp?L.sid:(sl?sl.sid:(L?.state?L.sid:null));
+ const st=S.students[sid];
+ return{date,time,k,L,sl,sid,st,off,temp:!!L?.temp,cancelled:!!off||L?.state==='cancelled',state:L?.state||'',rate:+(st?.rate)||0}
+}
+function label(i){
+ if(i.off)return['בוטל: '+(i.off.reason||'יום חופש'),''];
+ if(i.state==='cancelled')return['בוטל',''];
+ if(i.state==='paid')return['שולם · '+(i.L.method||''),'ok'];
+ if(i.state==='prepaid')return['שולם מראש','ok'];
+ if(i.state==='unpaid')return['לא שולם','no'];
+ if(i.date<today())return['לא סומן','no'];
+ return['',''];
+}
+function setLesson(i,patch){const base=i.L?{...i.L}:{};return db.doc('lessons/'+i.k).set({...base,date:i.date,time:i.time,sid:i.sid,...patch})}
+async function setCredit(sid,delta){if(!delta)return;const st=S.students[sid];if(!st)return;await db.doc('students/'+sid).update({credit:(+st.credit||0)+delta})}
+async function pay(i,state,method){
+ if(!i.sid)return;
+ await save(async()=>{
+  let d=0;if(i.state==='prepaid')d+=+(i.L.amount||i.rate);if(state==='prepaid')d-=i.rate;
+  await setLesson(i,{state,method:method||'',amount:state==='cancelled'?0:i.rate});
+  await setCredit(i.sid,d);
+ });
+}
+async function untemp(i){await save(async()=>{if(i.state==='prepaid')await setCredit(i.sid,+(i.L.amount||i.rate));await db.doc('lessons/'+i.k).delete()})}
+
+/* ---------- dialog ---------- */
+let dlgBack=null;
+function dlg(html){$('#box').innerHTML='<button class="g" data-close style="float:left;min-height:38px;padding:4px 12px" aria-label="סגירה">✕</button>'+html;$('#ov').classList.add('on');dlgBack=document.activeElement;setTimeout(()=>$('#box').querySelector('input,select,button:not([data-close])')?.focus(),30)}
+function cdlg(){$('#ov').classList.remove('on');$('#box').innerHTML='';dlgBack?.focus?.()}
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.closest('[data-close]'))cdlg()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#ov').classList.contains('on'))cdlg()});
+
+function payButtons(i){
+ if(!i.st)return'';
+ const p=i.state;
+ return METHODS.map(m=>`<button type="button" class="${p==='paid'&&i.L.method===m?'ok':'g'}" data-pay="paid" data-m="${m}" data-d="${i.date}" data-t="${i.time}">${m}</button>`).join('')
+  +((+i.st.credit||0)>=i.rate||p==='prepaid'?`<button type="button" class="${p==='prepaid'?'ok':'g'}" data-pay="prepaid" data-d="${i.date}" data-t="${i.time}">מראש (יתרה ${nis(i.st.credit)})</button>`:'')
+  +`<button type="button" class="${p==='unpaid'?'r':'g'}" data-pay="unpaid" data-d="${i.date}" data-t="${i.time}">לא שולם</button>`;
+}
+
+function slotDlg(date,time){
+ const i=info(date,time),head=`${DAYN[pd(date).getDay()]} ${dm(date)} · ${time}`;
+ if(!i.sid){
+  if(i.off){dlg(`<h3>${head}</h3><p>היום הזה מבוטל (${esc(i.off.reason||'יום חופש')}).</p>`);return}
+  const wait=Object.entries(S.students).filter(([,s])=>s.status==='waiting').sort((a,b)=>(a[1].created||0)-(b[1].created||0));
+  const act=Object.entries(S.students).filter(([,s])=>s.status==='active').sort((a,b)=>a[1].name.localeCompare(b[1].name,'he'));
+  if(!wait.length&&!act.length){dlg(`<h3>משבצת פנויה · ${head}</h3><p>עדיין אין תלמידים. הוסיפי תלמיד במסך "תלמידים".</p><button type="button" data-go="students">למסך תלמידים</button>`);return}
+  dlg(`<h3>משבצת פנויה · ${head}</h3>
+   <label>תלמיד<select id="as-s">${wait.length?`<optgroup label="רשימת ממתינים">${wait.map(([id,s])=>`<option value="${esc(id)}">${esc(s.name)} (${esc(s.grade||'')})</option>`).join('')}</optgroup>`:''}${act.length?`<optgroup label="תלמידים פעילים">${act.map(([id,s])=>`<option value="${esc(id)}">${esc(s.name)} (${esc(s.grade||'')})</option>`).join('')}</optgroup>`:''}</select></label>
+   <fieldset style="margin-top:12px"><legend>סוג השיבוץ</legend>
+    <label class="radio"><input type="radio" name="as-k" id="as-perm" checked> קבוע, כל שבוע מ־${dm(date)}</label>
+    <label class="radio"><input type="radio" name="as-k" id="as-temp"> זמני, רק ב־${dm(date)}</label></fieldset>
+   <button type="button" id="as-go">שבצי</button>`);
+  $('#as-go').onclick=async()=>{const sid=$('#as-s').value;if(!sid)return;
+   const ok=await save(async()=>{
+    if($('#as-perm').checked){await db.collection('slots').add({sid,day:pd(date).getDay(),time,from:date,to:''})}
+    else await db.doc('lessons/'+key(date,time)).set({date,time,sid,temp:true,state:'',method:'',amount:0});
+    if(S.students[sid]?.status==='waiting')await db.doc('students/'+sid).update({status:'active'});
+   });if(ok){cdlg();toast('שובץ')}};
+  return;
+ }
+ const[lab]=label(i);
+ let h=`<h3>${esc(sname(i.st))} · ${head}</h3><p style="color:var(--soft);margin:0 0 10px">${i.temp?'שיבוץ זמני · ':''}${esc(lab||'טרם סומן')} · תעריף ${nis(i.rate)}</p>`;
+ if(!i.cancelled)h+=`<b>תשלום</b><div class="acts" style="margin:6px 0 4px">${payButtons(i)}</div>`;
+ h+='<div class="sep acts">';
+ if(!i.cancelled)h+=`<button type="button" class="g" id="d-cancel">בטלי את השיעור הזה</button>`;
+ else if(i.state==='cancelled')h+=`<button type="button" class="g" id="d-restore">החזירי את השיעור</button>`;
+ if(i.temp)h+=`<button type="button" class="g" id="d-untemp">הסירי את השיבוץ הזמני</button>`;
+ else if(i.sl)h+=`<button type="button" class="g" id="d-end">הפסיקי את השיבוץ הקבוע מ־${dm(date)}</button>`;
+ h+=`<button type="button" class="g" data-edit="${esc(i.sid)}">כרטיס תלמיד</button></div>`;
+ dlg(h);
+ $('#d-cancel')&&($('#d-cancel').onclick=async()=>{await pay(i,'cancelled','');cdlg();toast('השיעור בוטל ולא יחויב')});
+ $('#d-restore')&&($('#d-restore').onclick=async()=>{await pay(i,'','');cdlg()});
+ $('#d-untemp')&&($('#d-untemp').onclick=async()=>{await untemp(i);cdlg()});
+ $('#d-end')&&($('#d-end').onclick=()=>{
+  $('#box').insertAdjacentHTML('beforeend',`<div class="note" style="margin-top:12px">מ־${dm(date)} המשבצת תתפנה וכבר לא תשובץ ל${esc(sname(i.st))}. השיעורים הקודמים נשארים בהיסטוריה.<div class="acts" style="margin-top:8px"><button type="button" class="r" id="d-end2">כן, הפסיקי</button></div></div>`);
+  $('#d-end2').onclick=async()=>{const ok=await save(async()=>{await db.doc('slots/'+i.sl.id).update({to:date});if(i.L&&!i.L.state&&!i.L.temp)await db.doc('lessons/'+i.k).delete()});if(ok){cdlg();toast('המשבצת התפנתה')}};
+ });
+}
+
+function offDlg(date){
+ const o=S.off[date],head=`${DAYN[pd(date).getDay()]} ${dm(date)}`;
+ if(o){dlg(`<h3>${head}: יום חופש</h3><p>${esc(o.reason||'')}</p><button type="button" id="of-un">החזירי את השיעורים ביום הזה</button>`);
+  $('#of-un').onclick=async()=>{if(await save(()=>db.doc('off/'+date).delete()))cdlg()};return}
+ dlg(`<h3>ביטול יום שלם · ${head}</h3><p>כל השיעורים ביום הזה יבוטלו, לא יחויבו ולא יקבלו תזכורת.</p><label>סיבה (לא חובה)<input id="of-r" placeholder="למשל חנוכה, חופשה"></label><div class="acts" style="margin-top:12px"><button type="button" class="r" id="of-go">בטלי את היום</button></div>`);
+ $('#of-go').onclick=async()=>{if(await save(()=>db.doc('off/'+date).set({reason:$('#of-r').value.trim()}))){cdlg();toast('היום בוטל')}};
+}
+
+const F=[['name','שם התלמיד/ה'],['grade','כיתה'],['phone','טלפון תלמיד/ה','tel'],['hood','שכונה / מאיפה מגיע'],['mom','שם האם'],['momPhone','טלפון האם','tel'],['xName','שם לטלפון הנוסף'],['xPhone','טלפון נוסף','tel'],['rate','תעריף לשעה (₪)','num'],['status','מצב'],['avail','זמינות (לממתינים)']];
+function stDlg(id,status){
+ const s=id?S.students[id]:{status:status||'active'};if(!s)return;
+ const fld=([k,l,t])=>k==='grade'?`<label>${l}<select id="f-grade">${GRADES.map(g=>`<option${s.grade===g?' selected':''}>${esc(g)}</option>`).join('')}</select></label>`
+  :k==='status'?`<label>${l}<select id="f-status">${[['active','פעיל/ה'],['waiting','ממתין/ה'],['left','סיים/ה']].map(([v,n])=>`<option value="${v}"${s.status===v?' selected':''}>${n}</option>`).join('')}</select></label>`
+  :`<label>${l}<input id="f-${k}" ${t==='tel'?'type="tel" inputmode="tel"':t==='num'?'inputmode="numeric"':''} value="${esc(s[k]??'')}"></label>`;
+ const g=ks=>F.filter(f=>ks.includes(f[0])).map(fld).join('');
+ dlg(`<h3>${id?'עריכת '+esc(s.name):'תלמיד/ה חדש/ה'}</h3>
+  <fieldset><legend>התלמיד/ה</legend><div class="grid2">${g(['name','grade','phone','hood'])}</div></fieldset>
+  <fieldset><legend>אנשי קשר</legend><div class="grid2">${g(['mom','momPhone','xName','xPhone'])}</div></fieldset>
+  <fieldset><legend>תשלום ומצב</legend><div class="grid2">${g(['rate','status'])}</div><div style="margin-top:10px">${g(['avail'])}</div></fieldset>
+  ${id?`<p style="color:var(--soft)">משבצות קבועות: ${esc(slotsOf(id)||'אין')} · יתרה מראש: ${nis(s.credit)}</p>`:''}
+  <div class="acts"><button type="button" id="f-save">שמרי</button>${id?`<button type="button" class="g" id="f-pre">תשלום מראש</button>`:''}</div>`);
+ $('#f-save').onclick=async()=>{
+  const o={};for(const[k]of F)o[k]=$('#f-'+k).value.trim();
+  if(!o.name){toast('חסר שם');$('#f-name').focus();return}
+  o.rate=Number(o.rate.replace(/[^\d.]/g,''))||0;
+  if(!o.rate){toast('חסר תעריף');$('#f-rate').focus();return}
+  if(!o.phone&&!o.momPhone&&!o.xPhone){toast('צריך לפחות מספר טלפון אחד');return}
+  const ok=await save(async()=>{if(id){await db.doc('students/'+id).update(o);if(o.status!=='active'){const t=today();for(const[sl,v]of Object.entries(S.slots))if(v.sid===id&&(!v.to||v.to>t))await db.doc('slots/'+sl).update({to:t})}}else await db.collection('students').add({...o,credit:0,created:Date.now()})});
+  if(ok){cdlg();toast('נשמר')}
+ };
+ $('#f-pre')&&($('#f-pre').onclick=()=>preDlg(id));
+}
+function preDlg(id){
+ const s=S.students[id];
+ dlg(`<h3>תשלום מראש · ${esc(s.name)}</h3><p>הסכום נכנס ליתרה, וכל שיעור שתסמני "מראש" יורד ממנה. יתרה כרגע: ${nis(s.credit)}</p>
+  <div class="grid2"><label>סכום (₪)<input id="p-a" inputmode="numeric" value="${(+s.rate||0)*4}"></label><label>אמצעי<select id="p-m">${METHODS.map(m=>`<option>${m}</option>`).join('')}</select></label><label>תאריך<input id="p-d" type="date" value="${today()}"></label></div>
+  <div class="acts" style="margin-top:12px"><button type="button" id="p-go">שמרי תשלום</button></div>`);
+ $('#p-go').onclick=async()=>{const amount=Number($('#p-a').value.replace(/[^\d.]/g,''))||0;if(!amount)return;
+  const ok=await save(async()=>{await db.collection('prepay').add({sid:id,amount,method:$('#p-m').value,date:$('#p-d').value||today()});await setCredit(id,amount)});
+  if(ok){cdlg();toast('התשלום נרשם')}};
+}
+function slotsOf(id){const t=today();return Object.values(S.slots).filter(s=>s.sid===id&&(!s.to||s.to>t)).sort((a,b)=>a.day-b.day||a.time.localeCompare(b.time)).map(s=>DAYN[s.day]+' '+s.time).join(', ')}
+
+/* ---------- views ---------- */
+function vWeek(){
+ const days=[0,2,4].map(o=>ymd(addD(wk,o))),t=today();
+ return `<div class="bar"><h2>שבוע ${dm(days[0])}–${dm(ymd(addD(wk,6)))}</h2><button class="g" data-wk="7" aria-label="שבוע קודם">→ הקודם</button><button class="g" data-wk="0">השבוע</button><button class="g" data-wk="-7" aria-label="שבוע הבא">הבא ←</button></div>
+ <div class="week">${days.map(d=>{const o=S.off[d];return `<div><div class="dh${o?' isoff':''}"><b>${DAYN[pd(d).getDay()]} ${dm(d)}${d===t?' · היום':''}</b><button class="g" data-off="${d}">${o?'יום חופש · החזירי':'בטלי יום'}</button></div>
+ ${TIMES[pd(d).getDay()].map(tm=>{const i=info(d,tm),[lab,c]=label(i);
+  if(!i.sid)return `<button class="cell free" data-slot="${d}|${tm}"><time>${tm}</time><span><b>${o?'—':'פנוי'}</b><small>${o?'':'+ שבצי'}</small></span></button>`;
+  return `<button class="cell${i.cancelled?' cx':c==='ok'?' paid':c==='no'?' unpaid':''}" data-slot="${d}|${tm}"><time>${tm}</time><span><b>${esc(sname(i.st))}</b><small>${esc(i.st?.grade||'')}${i.temp?' · זמני':''}${lab?' · '+esc(lab):''}</small></span></button>`}).join('')}</div>`}).join('')}</div>`;
+}
+function vToday(){
+ const w=pd(tdDate).getDay(),list=TIMES[w]?TIMES[w].map(t=>info(tdDate,t)):[];
+ const got=list.filter(i=>i.state==='paid').reduce((a,i)=>a+(+i.L.amount||0),0);
+ return `<div class="bar"><h2>${DAYN[w]} ${dm(tdDate)}</h2><button class="g" data-td="-1">→ יום קודם</button><input type="date" id="td-d" value="${tdDate}" style="width:auto" aria-label="תאריך"><button class="g" data-td="1">יום הבא ←</button></div>
+ ${!list.length?'<div class="empty">אין שיעורים ביום הזה.</div>':`${S.off[tdDate]?`<div class="note">היום מבוטל: ${esc(S.off[tdDate].reason||'יום חופש')}</div>`:''}<p style="color:var(--soft)">התקבל ביום הזה: <b style="color:var(--ink)">${nis(got)}</b></p><div class="list">${list.map(i=>{
+  if(!i.sid)return `<div><time>${i.time}</time><span><small>משבצת פנויה</small></span><div class="acts"><button class="g" data-slot="${i.date}|${i.time}">שבצי</button></div></div>`;
+  const[lab,c]=label(i);
+  return `<div><time>${i.time}</time><span><b>${esc(sname(i.st))}</b><small>${nis(i.rate)}${i.temp?' · זמני':''} · <span class="tag ${c}">${esc(lab||'טרם סומן')}</span></small></span><div class="acts">${i.cancelled?(i.state==='cancelled'?`<button class="g" data-pay="" data-d="${i.date}" data-t="${i.time}">החזירי</button>`:''):payButtons(i)+`<button class="g" data-slot="${i.date}|${i.time}">עוד</button>`}</div></div>`}).join('')}</div>`}`;
+}
+function vStudents(){
+ return `<div class="bar"><h2>תלמידים</h2><button data-new="active">+ תלמיד/ה חדש/ה</button></div>
+ <div class="bar"><input id="st-q" placeholder="חיפוש לפי שם" value="${esc(stSearch)}" style="flex:1 1 200px;width:auto" aria-label="חיפוש"><select id="st-f" style="width:auto" aria-label="סינון">${[['active','פעילים'],['waiting','ממתינים'],['left','סיימו'],['all','כולם']].map(([v,n])=>`<option value="${v}"${stFilter===v?' selected':''}>${n}</option>`).join('')}</select></div><div id="st-list"></div>`;
+}
+const tel=(p,n)=>p?`<a href="tel:${esc(p.replace(/[^\d+]/g,''))}">${esc(p)}</a>${n?' ('+esc(n)+')':''}`:'';
+function stList(){
+ const q=stSearch.trim(),arr=Object.entries(S.students).filter(([,s])=>(stFilter==='all'||s.status===stFilter)&&(!q||s.name.includes(q))).sort((a,b)=>a[1].name.localeCompare(b[1].name,'he'));
+ $('#st-list').innerHTML=arr.length?`<div class="cards">${arr.map(([id,s])=>`<div class="card"><h3>${esc(s.name)}</h3>
+  <p>כיתה <b>${esc(s.grade||'')}</b> · ${esc(s.hood||'')} · <b>${nis(s.rate)}</b> לשעה</p>
+  <p>שיעורים: <b>${esc(slotsOf(id)||(s.status==='waiting'?'ממתין/ה':'אין משבצת'))}</b></p>
+  ${(+s.credit||0)?`<p>יתרה מראש: <b>${nis(s.credit)}</b></p>`:''}
+  <p>${[tel(s.momPhone,s.mom?'אמא '+s.mom:'אמא'),tel(s.phone,'תלמיד/ה'),tel(s.xPhone,s.xName)].filter(Boolean).join(' · ')}</p>
+  <div class="acts"><button class="g" data-edit="${esc(id)}">פרטים ועריכה</button><button class="g" data-pre="${esc(id)}">תשלום מראש</button></div></div>`).join('')}</div>`
+ :`<div class="empty">${Object.keys(S.students).length?'אין תלמידים שמתאימים לחיפוש.':'עדיין אין תלמידים. לחצי על "תלמיד/ה חדש/ה" כדי להתחיל.'}</div>`;
+}
+function occ(from,to){const out=[];for(let d=pd(from);ymd(d)<=to;d=addD(d,1)){const w=d.getDay();if(!TIMES[w])continue;for(const t of TIMES[w]){const i=info(ymd(d),t);if(i.sid&&!i.cancelled)out.push(i)}}return out}
+function received(y,m){const p=y+'-'+pad(m+1);let s=0;for(const L of Object.values(S.lessons))if(L.state==='paid'&&String(L.date).startsWith(p))s+=+L.amount||0;for(const P of Object.values(S.prepay))if(String(P.date).startsWith(p))s+=+P.amount||0;return s}
+function vPayments(){
+ const p=py+'-'+pad(pm+1),last=ymd(new Date(py,pm+1,0)),t=today(),to=last<t?last:t;
+ const rows={};if(p+'-01'<=t)for(const i of occ(p+'-01',to)){const r=rows[i.sid]??={n:0,due:0,paid:0};const a=+(i.L?.amount)||i.rate;r.n++;r.due+=a;if(i.state==='paid'||i.state==='prepaid')r.paid+=a}
+ const list=Object.entries(rows).sort((a,b)=>sname(S.students[a[0]]).localeCompare(sname(S.students[b[0]]),'he'));
+ const T=list.reduce((a,[,r])=>({n:a.n+r.n,due:a.due+r.due,paid:a.paid+r.paid}),{n:0,due:0,paid:0});
+ const rec=received(py,pm),ys=MON.map((_,m)=>received(py,m)),yt=ys.reduce((a,b)=>a+b,0),mx=Math.max(1,...ys);
+ return `<div class="bar"><h2>תשלומים · ${MON[pm]} ${py}</h2><button class="g" data-pm="-1">→ חודש קודם</button><button class="g" data-pm="0">החודש</button><button class="g" data-pm="1">חודש הבא ←</button></div>
+ <div class="kpis"><div class="kpi"><span>התקבל ב${MON[pm]}</span><b>${nis(rec)}</b></div><div class="kpi acc"><span>חוב פתוח ב${MON[pm]}</span><b>${nis(T.due-T.paid)}</b></div><div class="kpi"><span>שיעורים שהתקיימו</span><b>${T.n}</b></div><div class="kpi"><span>סה"כ ${py}</span><b>${nis(yt)}</b></div></div>
+ ${list.length?`<table class="stack"><thead><tr><th>תלמיד/ה</th><th class="n">שיעורים</th><th class="n">לתשלום</th><th class="n">שולם</th><th class="n">חוב</th></tr></thead><tbody>${list.map(([sid,r])=>`<tr><td>${esc(sname(S.students[sid]))}</td><td class="n">${r.n}</td><td class="n">${nis(r.due)}</td><td class="n">${nis(r.paid)}</td><td class="n">${r.due-r.paid>0?`<span class="tag no">${nis(r.due-r.paid)}</span>`:'<span class="tag ok">0 ₪</span>'}</td></tr>`).join('')}</tbody>
+ <tfoot><tr><td>סה"כ</td><td class="n">${T.n}</td><td class="n">${nis(T.due)}</td><td class="n">${nis(T.paid)}</td><td class="n">${nis(T.due-T.paid)}</td></tr></tfoot></table>
+ <p style="color:var(--soft);font-size:14px">"שולם" כולל שיעורים ששולמו מראש. שיעורים שעברו ולא סומנו נספרים כחוב.</p>`:'<div class="empty">אין שיעורים בחודש הזה (עד היום).</div>'}
+ <h3 style="margin-top:26px">כמה התקבל בכל חודש, ${py}</h3>
+ <div class="months">${MON.map((n,m)=>`<div class="m"><span>${n}</span><div style="width:${ys[m]/mx*100}%"></div><em>${ys[m]?nis(ys[m]):'–'}</em></div>`).join('')}</div>
+ <p style="color:var(--soft);font-size:14px;margin-top:8px">כולל תשלומים על שיעורים ותשלומים מראש, לפי החודש שבו התקבל הכסף.</p>`;
+}
+function nextLessonDay(from){let d=addD(pd(from),1);while(!TIMES[d.getDay()])d=addD(d,1);return ymd(d)}
+const wa=p=>{let d=String(p||'').replace(/\D/g,'');if(!d)return'';if(d.startsWith('0'))d='972'+d.slice(1);return d};
+function recips(st){return[[st.momPhone,st.mom||'אמא','אמא'],[st.phone,st.name,'תלמיד/ה'],[st.xPhone,st.xName||'טלפון נוסף','נוסף']].filter(r=>wa(r[0]))}
+function waHref(i,ri){const r=recips(i.st)[ri];if(!r)return'#';const txt=(S.settings.main?.tpl||DEF_TPL).replaceAll('{נמען}',r[1]).replaceAll('{תלמיד}',i.st.name).replaceAll('{יום}',DAYN[pd(i.date).getDay()]).replaceAll('{תאריך}',dm(i.date)).replaceAll('{שעה}',i.time);return 'https://wa.me/'+wa(r[0])+'?text='+encodeURIComponent(txt)}
+function vRem(){
+ const t=today(),d=remDate||nextLessonDay(t),w=new Date().getDay();
+ const list=TIMES[pd(d).getDay()]?TIMES[pd(d).getDay()].map(x=>info(d,x)).filter(i=>i.sid&&!i.cancelled&&i.st):[];
+ const hint=w===6?'מוצאי שבת: זה הזמן לשלוח תזכורות לשיעורי יום ראשון.':w===5?'את התזכורות לשיעורי יום ראשון שולחים במוצאי שבת.':'';
+ return `<div class="bar"><h2>תזכורות לשיעורי ${DAYN[pd(d).getDay()]} ${dm(d)}</h2><input type="date" id="rm-d" value="${d}" style="width:auto" aria-label="תאריך השיעורים"></div>
+ ${hint?`<div class="note">${hint}</div>`:''}
+ ${S.off[d]?`<div class="empty">היום הזה מבוטל, אין צורך בתזכורות.</div>`:list.length?`<p style="color:var(--soft)">בחרי למי לשלוח ולחצי "שלחי". וואטסאפ ייפתח עם ההודעה מוכנה, ונשאר רק ללחוץ שליחה.</p><div class="list">${list.map(i=>{const rs=recips(i.st),sent=i.L?.sent||[];
+  return `<div><time>${i.time}</time><span><b>${esc(i.st.name)}</b>${sent.length?`<small><span class="tag ok">נשלח ל${esc(sent.join(', '))}</span></small>`:''}</span><div class="acts">${rs.length?`<select data-rs="${i.k}" style="width:auto" aria-label="למי לשלוח">${rs.map((r,n)=>`<option value="${n}">${esc(r[2]+': '+r[1])}</option>`).join('')}</select><a class="btn" target="_blank" rel="noopener" data-wa="${i.date}|${i.time}" href="${esc(waHref(i,0))}">שלחי</a>`:'<small>אין מספר טלפון</small>'}</div></div>`}).join('')}</div>`:'<div class="empty">אין שיעורים ביום הזה.</div>'}
+ <h3 style="margin-top:26px">נוסח ההודעה</h3>
+ <p style="color:var(--soft);font-size:15px">אפשר להשתמש ב: {נמען} {תלמיד} {יום} {תאריך} {שעה}</p>
+ <textarea id="tpl" aria-label="נוסח ההודעה">${esc(S.settings.main?.tpl||DEF_TPL)}</textarea>
+ <div class="acts" style="margin-top:8px"><button class="g" id="tpl-s">שמרי נוסח</button><button class="g" id="tpl-r">חזרה לנוסח המקורי</button></div>`;
+}
+function freeSlots(){const t=today(),out=[];for(const w of[0,2,4])for(const tm of TIMES[w])if(!Object.values(S.slots).some(s=>s.day===w&&s.time===tm&&(!s.to||s.to>t)))out.push([w,tm]);return out}
+function vWait(){
+ const arr=Object.entries(S.students).filter(([,s])=>s.status==='waiting').sort((a,b)=>(a[1].created||0)-(b[1].created||0)),fs=freeSlots();
+ return `<div class="bar"><h2>רשימת ממתינים</h2><button data-new="waiting">+ הוסיפי ממתין/ה</button></div>
+ <div class="note">משבצות קבועות פנויות כרגע: <b>${fs.length?fs.map(([w,t])=>DAYN[w]+' '+t).join(', '):'אין'}</b></div>
+ ${arr.length?`<table class="stack"><thead><tr><th>#</th><th>שם</th><th>כיתה</th><th>זמינות</th><th>נרשם/ה</th><th>טלפון</th><th></th></tr></thead><tbody>${arr.map(([id,s],n)=>`<tr><td>${n+1}</td><td>${esc(s.name)}</td><td>${esc(s.grade||'')}</td><td>${esc(s.avail||'')}</td><td>${s.created?dm(ymd(new Date(s.created))):''}</td><td>${tel(s.momPhone||s.phone||s.xPhone)}</td><td><div class="acts"><button data-place="${esc(id)}"${fs.length?'':' disabled'}>שבצי</button><button class="g" data-edit="${esc(id)}">עריכה</button></div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">אין ממתינים כרגע.</div>'}`;
+}
+function placeDlg(id){
+ const s=S.students[id],fs=freeSlots();
+ dlg(`<h3>שיבוץ ${esc(s.name)}</h3>${s.avail?`<p>זמינות: ${esc(s.avail)}</p>`:''}<label>משבצת פנויה<select id="pl-s">${fs.map(([w,t])=>`<option value="${w}|${t}">${DAYN[w]} ${t}</option>`).join('')}</select></label><p style="color:var(--soft);margin-top:8px">השיבוץ קבוע, מהמועד הקרוב של היום שנבחר.</p><button type="button" id="pl-go">שבצי</button>`);
+ $('#pl-go').onclick=async()=>{const[w,t]=$('#pl-s').value.split('|');let d=new Date();while(d.getDay()!==+w)d=addD(d,1);
+  const ok=await save(async()=>{await db.collection('slots').add({sid:id,day:+w,time:t,from:ymd(d),to:''});await db.doc('students/'+id).update({status:'active'})});if(ok){cdlg();toast('שובץ ל'+DAYN[w]+' '+t)}};
+}
+
+/* ---------- routing & events ---------- */
+const V={week:vWeek,today:vToday,students:vStudents,payments:vPayments,reminders:vRem,waiting:vWait};
+const cur=()=>V[location.hash.slice(1)]?location.hash.slice(1):'week';
+function render(){
+ if(!loaded)return;
+ const c=cur();document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+c));
+ if(c==='students'&&$('#st-list')){stList();return}
+ $('#main').innerHTML=V[c]();if(c==='students')stList();
+}
+addEventListener('hashchange',()=>{if(!loaded)return;$('#main').innerHTML='';render()});
+$('#main').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-slot],[data-off],[data-wk],[data-td],[data-pm],[data-pay],[data-new],[data-edit],[data-pre],[data-place],[data-wa],#tpl-s,#tpl-r');if(!b)return;
+ const D=b.dataset;
+ if(D.slot){const[d,t]=D.slot.split('|');slotDlg(d,t)}
+ else if(D.off)offDlg(D.off);
+ else if(D.wk!==undefined){wk=D.wk==='0'?addD(new Date(),-new Date().getDay()):addD(wk,-D.wk);render()}
+ else if(D.td){tdDate=ymd(addD(pd(tdDate),+D.td));render()}
+ else if(D.pm!==undefined){if(D.pm==='0'){pm=new Date().getMonth();py=new Date().getFullYear()}else{pm+=+D.pm;if(pm<0){pm=11;py--}if(pm>11){pm=0;py++}}render()}
+ else if(D.pay!==undefined){await pay(info(D.d,D.t),D.pay,D.m||'')}
+ else if(D.new)stDlg(null,D.new);
+ else if(D.edit)stDlg(D.edit);
+ else if(D.pre)preDlg(D.pre);
+ else if(D.place)placeDlg(D.place);
+ else if(D.wa){const[d,t]=D.wa.split('|'),i=info(d,t),sel=b.parentElement.querySelector('select'),r=recips(i.st)[+(sel?.value||0)];if(r&&db){const sent=[...new Set([...(i.L?.sent||[]),r[2]])];save(()=>setLesson(i,{sent}))}}
+ else if(b.id==='tpl-s'){if(await save(()=>db.doc('settings/main').set({tpl:$('#tpl').value.trim()||DEF_TPL})))toast('הנוסח נשמר')}
+ else if(b.id==='tpl-r'){if(await save(()=>db.doc('settings/main').set({tpl:DEF_TPL})))toast('חזרנו לנוסח המקורי')}
+});
+$('#box').addEventListener('click',async e=>{const b=e.target.closest('[data-pay],[data-edit],[data-go]');if(!b)return;const D=b.dataset;
+ if(D.pay!==undefined){await pay(info(D.d,D.t),D.pay,D.m||'');slotDlg(D.d,D.t)}else if(D.edit)stDlg(D.edit);else if(D.go){cdlg();location.hash=D.go}});
+$('#main').addEventListener('change',e=>{const el=e.target;
+ if(el.id==='td-d'&&el.value){tdDate=el.value;render()}
+ else if(el.id==='rm-d'&&el.value){remDate=el.value;render()}
+ else if(el.id==='st-f'){stFilter=el.value;stList()}
+ else if(el.dataset.rs){const[d,t]=[el.dataset.rs.slice(0,10),el.dataset.rs.slice(11,13)+':'+el.dataset.rs.slice(13)];const a=el.parentElement.querySelector('a');if(a)a.href=waHref(info(d,t),+el.value)}
+});
+$('#main').addEventListener('input',e=>{if(e.target.id==='st-q'){stSearch=e.target.value;stList()}});
+
+/* ---------- data (Cloudflare API) ---------- */
+const banner=m=>{const b=$('#banner');b.textContent=m;b.style.display=m?'block':'none'};
+let code='';try{code=localStorage.getItem('code')||''}catch{}
+async function api(method,path,body){
+ const r=await fetch('/api'+path,{method,headers:{'content-type':'application/json','x-code':code},body:body?JSON.stringify(body):undefined});
+ if(r.status===401){login('הקוד שגוי');throw{code:'unauth'}}
+ if(r.status===429){login('יותר מדי נסיונות. נסי שוב בעוד רבע שעה');throw{code:'unauth'}}
+ if(!r.ok)throw{code:'http',status:r.status};
+ return r.json();
+}
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const ref=(c,id)=>({
+ set:async d=>{await api('PUT',`/doc/${c}/${id}`,d);S[c]={...S[c],[id]:d};render()},
+ update:async d=>{const r=await api('PATCH',`/doc/${c}/${id}`,d);S[c]={...S[c],[id]:r.doc};render()},
+ delete:async()=>{await api('DELETE',`/doc/${c}/${id}`);const m={...S[c]};delete m[id];S[c]=m;render()}
+});
+const API={doc:p=>{const[c,id]=p.split('/');return ref(c,id)},collection:c=>({add:async d=>{const id=rid();await ref(c,id).set(d);return{id}}})};
+function login(msg){
+ db=null;loaded=false;cdlg();
+ $('#main').innerHTML=`<div style="max-width:360px;margin:8vh auto;text-align:center"><h2 style="margin-bottom:12px">כניסה</h2>${msg?`<p style="color:var(--red)">${esc(msg)}</p>`:''}<form id="lg"><label for="lg-c" style="text-align:start">קוד כניסה</label><input id="lg-c" type="password" inputmode="numeric" autocomplete="current-password" style="margin:6px 0 12px"><button style="width:100%">כניסה</button></form></div>`;
+ $('#lg').onsubmit=e=>{e.preventDefault();code=$('#lg-c').value.trim();try{localStorage.setItem('code',code)}catch{}load()};
+ setTimeout(()=>$('#lg-c')?.focus(),30);
+}
+let loading=false;
+async function load(quiet){
+ if(loading)return;loading=true;
+ try{
+  const d=await api('GET','/data');
+  for(const c of Object.keys(S))S[c]=d[c]||{};
+  db=API;banner('');
+  if(!loaded){loaded=true;$('#main').innerHTML=''}
+  render();
+ }catch(e){if(e?.code!=='unauth'&&!quiet)banner('לא ניתן לטעון את הנתונים. בדקי את החיבור לאינטרנט ורענני.')}
+ finally{loading=false}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&db&&!$('#ov').classList.contains('on'))load(true)});
+$('#lo').onclick=()=>{try{localStorage.removeItem('code')}catch{}code='';login('')};
+$('#bk').onclick=async()=>{try{const r=await fetch('/api/backup',{headers:{'x-code':code}});if(!r.ok)throw 0;const u=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=u;a.download='lessons-backup-'+today()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}catch{toast('ההורדה נכשלה')}};
+if(code)load();else login('');
+}
+</script>
+</body>
+</html>

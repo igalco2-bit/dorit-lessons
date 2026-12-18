@@ -78,3 +78,39 @@ test('replace a cancelled lesson and send a payment reminder', async () => {
   assert.equal(all.lessons[ds + '_1400'].state, 'cancelled');
   assert.deepEqual(errs, []);
 });
+
+test('add a one-time morning hour and a weekly hour, then schedule into it', async () => {
+  const env = { DATA: memKV(), ACCESS_CODE: '4321' };
+  const route = router(env);
+  const H = { 'x-code': '4321', 'content-type': 'application/json' };
+  await route('/api/doc/students/a', { method: 'PUT', headers: H, body: JSON.stringify({ name: 'נועה', momPhone: '0525550198', rate: 150, status: 'active', credit: 0 }) });
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://app.test/#week', beforeParse(w) { w.fetch = (u, i) => route(u, i); w.localStorage.setItem('code', '4321'); } });
+  const w = dom.window, d = w.document, $ = s => d.querySelector(s);
+  const errs = []; w.addEventListener('error', e => errs.push(e.message));
+  await sl(80);
+  const now = new Date(), mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay() + 8);
+  const ymd = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+  // weekly Monday 09:00 from next week
+  $('[data-addx]').click(); await sl(5);
+  $('#x-d').value = ymd(mon); $('#x-t').value = '09:00'; $('#x-week').checked = true; $('#x-go').click(); await sl(60);
+  assert.equal(d.querySelectorAll('.week > div').length, 4, 'Monday column appears');
+  assert.match($('.week').textContent, /שני/);
+  // one-time Tuesday 10:00 same week
+  $('[data-addx]').click(); await sl(5);
+  const tue = new Date(mon); tue.setDate(mon.getDate() + 1);
+  $('#x-d').value = ymd(tue); $('#x-t').value = '10:00'; $('#x-go').click(); await sl(60);
+  const tueCells = [...d.querySelectorAll('[data-slot^="' + ymd(tue) + '"]')].map(c => c.dataset.slot.split('|')[1]);
+  assert.equal(tueCells[0], '10:00');
+  // schedule Noa permanently into Monday 09:00
+  $('[data-slot="' + ymd(mon) + '|09:00"]').click(); await sl(5);
+  $('#as-go').click(); await sl(60);
+  assert.match($('[data-slot="' + ymd(mon) + '|09:00"]').textContent, /נועה/);
+  // next week Monday still has Noa, Tuesday 10:00 gone
+  $('[data-wk="-7"]').click(); await sl(10);
+  const mon2 = new Date(mon); mon2.setDate(mon.getDate() + 7);
+  assert.match($('[data-slot="' + ymd(mon2) + '|09:00"]').textContent, /נועה/);
+  assert.equal(d.querySelectorAll('[data-slot$="|10:00"]').length, 0);
+  // waiting list free slots include the weekly extra hour only if free: Noa holds it now
+  assert.deepEqual(errs, []);
+});

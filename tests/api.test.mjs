@@ -30,7 +30,7 @@ test('put, patch, list, delete and daily backup', async () => {
   assert.equal((await f('/api/doc/students/s2', { method: 'PUT', headers: H('4321'), body: '[1]' })).status, 400);
   const all = await (await f('/api/data', { headers: H('4321') })).json();
   assert.equal(all.students.s1.credit, 300);
-  assert.deepEqual(Object.keys(all).sort(), ['lessons', 'off', 'prepay', 'settings', 'slots', 'students']);
+  assert.deepEqual(Object.keys(all).sort(), ['extra', 'lessons', 'off', 'prepay', 'settings', 'slots', 'students']);
   assert.ok([...env.DATA.m.keys()].some(k => k.startsWith('bk:')));
   await f('/api/doc/students/s1', { method: 'DELETE', headers: H('4321') });
   assert.deepEqual((await (await f('/api/data', { headers: H('4321') })).json()).students, {});

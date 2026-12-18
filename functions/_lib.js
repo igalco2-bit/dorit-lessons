@@ -1,6 +1,6 @@
 // Shared helpers for the lessons API. Storage: Cloudflare KV, binding DATA.
 // Keys: d:<collection>:<id> = one JSON document; bk:<YYYY-MM-DD> = daily backup; fail:<ip> = failed logins.
-export const COLS = ['students', 'slots', 'lessons', 'off', 'prepay', 'settings'];
+export const COLS = ['students', 'slots', 'lessons', 'off', 'prepay', 'settings', 'extra'];
 export const ID_RE = /^[\w-]{1,64}$/;
 const MAX_DOC = 20000;
 const KEEP_BACKUPS = 30;

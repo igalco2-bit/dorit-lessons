@@ -43,7 +43,7 @@ input,select,textarea{font:16px Assistant,sans-serif;padding:9px 11px;min-height
 textarea{min-height:90px}
 label{display:block;font-weight:600;font-size:15px}
 label>input,label>select,label>textarea{margin-top:4px}
-.week{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.week{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:12px}
 @media(max-width:700px){.week{grid-template-columns:minmax(0,1fr)}}
 .dh{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--paper);border-radius:10px;padding:6px 10px;margin-bottom:8px}
 .dh b{font:700 17px Rubik,sans-serif}
@@ -135,9 +135,12 @@ const METHODS=['ביט','פייבוקס','מזומן'];
 const GRADES=['',"א'","ב'","ג'","ד'","ה'","ו'","ז'","ח'","ט'","י'",'י"א','י"ב','אחר'];
 const DEF_PAY='שלום {נמען}, תזכורת לתשלום על השיעור של {תלמיד} ביום {יום} {תאריך} בשעה {שעה}: {סכום} ₪. אפשר בביט, בפייבוקס או במזומן. תודה, דורית';
 const DEF_TPL='שלום {נמען}, תזכורת: ל{תלמיד} יש שיעור ביום {יום} {תאריך} בשעה {שעה}. נתראה, דורית';
+const exOn=(e,date)=>e.weekly?(e.day===pd(date).getDay()&&e.date<=date&&(!e.to||date<e.to)):e.date===date;
+function timesFor(date){const set=new Set(TIMES[pd(date).getDay()]||[]);for(const e of Object.values(S.extra))if(exOn(e,date))set.add(e.time);return[...set].sort()}
+function extraAt(date,time){if((TIMES[pd(date).getDay()]||[]).includes(time))return null;for(const[id,e]of Object.entries(S.extra))if(e.time===time&&exOn(e,date))return{id,...e};return null}
 const dm=s=>{const d=pd(s);return d.getDate()+'.'+(d.getMonth()+1)};
 const nis=n=>Math.round(n||0).toLocaleString('he-IL')+' ₪';
-const S={students:{},slots:{},lessons:{},off:{},prepay:{},settings:{}};
+const S={students:{},slots:{},lessons:{},off:{},prepay:{},settings:{},extra:{}};
 let db=null,loaded=false,wk=addD(new Date(),-new Date().getDay()),tdDate=today(),pm=new Date().getMonth(),py=new Date().getFullYear(),remDate=null,stFilter='active',stSearch='';
 
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)};
@@ -196,16 +199,19 @@ function slotDlg(date,time){
   if(i.off){dlg(`<h3>${head}</h3><p>היום הזה מבוטל (${esc(i.off.reason||'יום חופש')}).</p>`);return}
   const wait=Object.entries(S.students).filter(([,s])=>s.status==='waiting').sort((a,b)=>(a[1].created||0)-(b[1].created||0));
   const act=Object.entries(S.students).filter(([,s])=>s.status==='active').sort((a,b)=>a[1].name.localeCompare(b[1].name,'he'));
-  if(!wait.length&&!act.length){dlg(`<h3>משבצת פנויה · ${head}</h3><p>עדיין אין תלמידים. הוסיפי תלמיד במסך "תלמידים".</p><button type="button" data-go="students">למסך תלמידים</button>`);return}
+  const ex=extraAt(date,time),exBtn=ex?`<div class="sep"><button type="button" class="g" id="x-del">${ex.weekly?'מחקי את השעה הנוספת מ־'+dm(date)+' והלאה':'מחקי את השעה הנוספת'}</button></div>`:'';
+  const bindX=()=>{$('#x-del')&&($('#x-del').onclick=async()=>{if(await save(()=>ex.weekly&&ex.date<date?db.doc('extra/'+ex.id).update({to:date}):db.doc('extra/'+ex.id).delete())){cdlg();toast('השעה הוסרה')}})};
+  if(!wait.length&&!act.length){dlg(`<h3>משבצת פנויה · ${head}</h3><p>עדיין אין תלמידים. הוסיפי תלמיד במסך "תלמידים".</p><button type="button" data-go="students">למסך תלמידים</button>${exBtn}`);bindX();return}
   dlg(`<h3>משבצת פנויה · ${head}</h3>
    <label>תלמיד<select id="as-s">${wait.length?`<optgroup label="רשימת ממתינים">${wait.map(([id,s])=>`<option value="${esc(id)}">${esc(s.name)} (${esc(s.grade||'')})</option>`).join('')}</optgroup>`:''}${act.length?`<optgroup label="תלמידים פעילים">${act.map(([id,s])=>`<option value="${esc(id)}">${esc(s.name)} (${esc(s.grade||'')})</option>`).join('')}</optgroup>`:''}</select></label>
    <fieldset style="margin-top:12px"><legend>סוג השיבוץ</legend>
-    <label class="radio"><input type="radio" name="as-k" id="as-perm" checked> קבוע, כל שבוע מ־${dm(date)}</label>
-    <label class="radio"><input type="radio" name="as-k" id="as-temp"> זמני, רק ב־${dm(date)}</label></fieldset>
-   <button type="button" id="as-go">שבצי</button>`);
+    ${ex&&!ex.weekly?'':`<label class="radio"><input type="radio" name="as-k" id="as-perm" checked> קבוע, כל שבוע מ־${dm(date)}</label>`}
+    <label class="radio"><input type="radio" name="as-k" id="as-temp"${ex&&!ex.weekly?' checked':''}> זמני, רק ב־${dm(date)}</label></fieldset>
+   <button type="button" id="as-go">שבצי</button>${exBtn}`);
+  bindX();
   $('#as-go').onclick=async()=>{const sid=$('#as-s').value;if(!sid)return;
    const ok=await save(async()=>{
-    if($('#as-perm').checked){await db.collection('slots').add({sid,day:pd(date).getDay(),time,from:date,to:''})}
+    if($('#as-perm')?.checked){await db.collection('slots').add({sid,day:pd(date).getDay(),time,from:date,to:''})}
     else await db.doc('lessons/'+key(date,time)).set({date,time,sid,temp:true,state:'',method:'',amount:0});
     if(S.students[sid]?.status==='waiting')await db.doc('students/'+sid).update({status:'active'});
    });if(ok){cdlg();toast('שובץ')}};
@@ -231,6 +237,20 @@ function slotDlg(date,time){
  });
 }
 
+function addxDlg(){
+ const d0=ymd(addD(wk,Math.max(0,Math.min(6,ymd(new Date())>=ymd(wk)&&ymd(new Date())<=ymd(addD(wk,6))?new Date().getDay():0))));
+ dlg(`<h3>הוספת שעת שיעור</h3><p>למשל שעה בבוקר. השעה תופיע בלוח כמשבצת פנויה, ואז אפשר לשבץ בה תלמיד.</p>
+  <div class="grid2"><label>תאריך<input id="x-d" type="date" value="${d0}"></label><label>שעה<input id="x-t" type="time" value="09:00" step="900"></label></div>
+  <fieldset style="margin-top:12px"><legend>חד־פעמי או קבוע</legend>
+   <label class="radio"><input type="radio" name="x-k" id="x-once" checked> חד־פעמי, רק בתאריך הזה</label>
+   <label class="radio"><input type="radio" name="x-k" id="x-week"> קבוע, כל שבוע מהתאריך הזה</label></fieldset>
+  <button type="button" id="x-go">הוסיפי</button>`);
+ $('#x-go').onclick=async()=>{const date=$('#x-d').value,time=$('#x-t').value;
+  if(!date||!/^\d\d:\d\d$/.test(time)){toast('בחרי תאריך ושעה');return}
+  if(timesFor(date).includes(time)){toast('כבר יש שיעור בשעה הזו');return}
+  const weekly=$('#x-week').checked;
+  if(await save(()=>db.collection('extra').add({date,time,weekly,day:pd(date).getDay(),to:''}))){cdlg();wk=addD(pd(date),-pd(date).getDay());if(cur()==='week')render();toast('השעה נוספה')}};
+}
 function repDlg(i,head){
  const opts=Object.entries(S.students).filter(([id,s])=>id!==i.sid&&(s.status==='active'||s.status==='waiting')).sort((a,b)=>a[1].name.localeCompare(b[1].name,'he'));
  if(!opts.length){toast('אין תלמידים אחרים לשבץ');return}
@@ -284,15 +304,15 @@ function slotsOf(id){const t=today();return Object.values(S.slots).filter(s=>s.s
 
 /* ---------- views ---------- */
 function vWeek(){
- const days=[0,2,4].map(o=>ymd(addD(wk,o))),t=today();
- return `<div class="bar"><h2>שבוע ${dm(days[0])}–${dm(ymd(addD(wk,6)))}</h2><button class="g" data-wk="7" aria-label="שבוע קודם">→ הקודם</button><button class="g" data-wk="0">השבוע</button><button class="g" data-wk="-7" aria-label="שבוע הבא">הבא ←</button></div>
- <div class="week">${days.map(d=>{const o=S.off[d];return `<div><div class="dh${o?' isoff':''}"><b>${DAYN[pd(d).getDay()]} ${dm(d)}${d===t?' · היום':''}</b><button class="g" data-off="${d}">${o?'יום חופש · החזירי':'בטלי יום'}</button></div>
- ${TIMES[pd(d).getDay()].map(tm=>{const i=info(d,tm),[lab,c]=label(i);
+ const days=[0,1,2,3,4,5,6].map(o=>ymd(addD(wk,o))).filter(d=>timesFor(d).length),t=today();
+ return `<div class="bar"><h2>שבוע ${dm(days[0])}–${dm(ymd(addD(wk,6)))}</h2><button class="g" data-wk="7" aria-label="שבוע קודם">→ הקודם</button><button class="g" data-wk="0">השבוע</button><button class="g" data-wk="-7" aria-label="שבוע הבא">הבא ←</button><button data-addx="1">+ הוספת שעה</button></div>
+ <div class="week" style="--n:${days.length}">${days.map(d=>{const o=S.off[d];return `<div><div class="dh${o?' isoff':''}"><b>${DAYN[pd(d).getDay()]} ${dm(d)}${d===t?' · היום':''}</b><button class="g" data-off="${d}">${o?'יום חופש · החזירי':'בטלי יום'}</button></div>
+ ${timesFor(d).map(tm=>{const i=info(d,tm),[lab,c]=label(i);
   if(!i.sid)return `<button class="cell free" data-slot="${d}|${tm}"><time>${tm}</time><span><b>${o?'—':'פנוי'}</b><small>${o?'':'+ שבצי'}</small></span></button>`;
   return `<button class="cell${i.cancelled?' cx':c==='ok'?' paid':c==='no'?' unpaid':''}" data-slot="${d}|${tm}"><time>${tm}</time><span><b>${esc(sname(i.st))}</b><small>${esc(i.st?.grade||'')}${i.orig?' · במקום '+esc(i.orig.name):i.temp?' · זמני':''}${lab?' · '+esc(lab):''}</small></span></button>`}).join('')}</div>`}).join('')}</div>`;
 }
 function vToday(){
- const w=pd(tdDate).getDay(),list=TIMES[w]?TIMES[w].map(t=>info(tdDate,t)):[];
+ const w=pd(tdDate).getDay(),list=timesFor(tdDate).map(t=>info(tdDate,t));
  const got=list.filter(i=>i.state==='paid').reduce((a,i)=>a+(+i.L.amount||0),0);
  return `<div class="bar"><h2>${DAYN[w]} ${dm(tdDate)}</h2><button class="g" data-td="-1">→ יום קודם</button><input type="date" id="td-d" value="${tdDate}" style="width:auto" aria-label="תאריך"><button class="g" data-td="1">יום הבא ←</button></div>
  ${!list.length?'<div class="empty">אין שיעורים ביום הזה.</div>':`${S.off[tdDate]?`<div class="note">היום מבוטל: ${esc(S.off[tdDate].reason||'יום חופש')}</div>`:''}<p style="color:var(--soft)">התקבל ביום הזה: <b style="color:var(--ink)">${nis(got)}</b></p><div class="list">${list.map(i=>{
@@ -315,7 +335,7 @@ function stList(){
   <div class="acts"><button class="g" data-edit="${esc(id)}">פרטים ועריכה</button><button class="g" data-pre="${esc(id)}">תשלום מראש</button></div></div>`).join('')}</div>`
  :`<div class="empty">${Object.keys(S.students).length?'אין תלמידים שמתאימים לחיפוש.':'עדיין אין תלמידים. לחצי על "תלמיד/ה חדש/ה" כדי להתחיל.'}</div>`;
 }
-function occ(from,to){const out=[];for(let d=pd(from);ymd(d)<=to;d=addD(d,1)){const w=d.getDay();if(!TIMES[w])continue;for(const t of TIMES[w]){const i=info(ymd(d),t);if(i.sid&&!i.cancelled)out.push(i)}}return out}
+function occ(from,to){const out=[];for(let d=pd(from);ymd(d)<=to;d=addD(d,1)){for(const t of timesFor(ymd(d))){const i=info(ymd(d),t);if(i.sid&&!i.cancelled)out.push(i)}}return out}
 function received(y,m){const p=y+'-'+pad(m+1);let s=0;for(const L of Object.values(S.lessons))if(L.state==='paid'&&String(L.date).startsWith(p))s+=+L.amount||0;for(const P of Object.values(S.prepay))if(String(P.date).startsWith(p))s+=+P.amount||0;return s}
 function vPayments(){
  const p=py+'-'+pad(pm+1),last=ymd(new Date(py,pm+1,0)),t=today(),to=last<t?last:t;
@@ -332,7 +352,7 @@ function vPayments(){
  <div class="months">${MON.map((n,m)=>`<div class="m"><span>${n}</span><div style="width:${ys[m]/mx*100}%"></div><em>${ys[m]?nis(ys[m]):'–'}</em></div>`).join('')}</div>
  <p style="color:var(--soft);font-size:14px;margin-top:8px">כולל תשלומים על שיעורים ותשלומים מראש, לפי החודש שבו התקבל הכסף.</p>`;
 }
-function nextLessonDay(from){let d=addD(pd(from),1);while(!TIMES[d.getDay()])d=addD(d,1);return ymd(d)}
+function nextLessonDay(from){let d=addD(pd(from),1);for(let n=0;n<60&&!timesFor(ymd(d)).length;n++)d=addD(d,1);return ymd(d)}
 const wa=p=>{let d=String(p||'').replace(/\D/g,'');if(!d)return'';if(d.startsWith('0'))d='972'+d.slice(1);return d};
 function recips(st){return[[st.momPhone,st.mom||'אמא','אמא'],[st.phone,st.name,'תלמיד/ה'],[st.xPhone,st.xName||'טלפון נוסף','נוסף']].filter(r=>wa(r[0]))}
 function waHref(i,ri,pay){const r=recips(i.st)[ri];if(!r)return'#';const txt=(pay?(S.settings.main?.payTpl||DEF_PAY):(S.settings.main?.tpl||DEF_TPL)).replaceAll('{סכום}',String(+(i.L?.amount)||i.rate)).replaceAll('{נמען}',r[1]).replaceAll('{תלמיד}',i.st.name).replaceAll('{יום}',DAYN[pd(i.date).getDay()]).replaceAll('{תאריך}',dm(i.date)).replaceAll('{שעה}',i.time);return 'https://wa.me/'+wa(r[0])+'?text='+encodeURIComponent(txt)}
@@ -345,7 +365,7 @@ function payRow(i,full){const rs=recips(i.st),sent=i.L?.paySent||[];
  return `<div><time>${dm(i.date)}</time><span><b>${esc(i.st.name)}</b><small>${DAYN[pd(i.date).getDay()]} ${i.time} · ${nis(+(i.L?.amount)||i.rate)}${sent.length?` · <span class="tag ok">נשלחה תזכורת ל${esc(sent.join(', '))}</span>`:''}</small></span><div class="acts">${sel}${link}</div></div>`}
 function vRem(){
  const t=today(),d=remDate||nextLessonDay(t),w=new Date().getDay();
- const list=TIMES[pd(d).getDay()]?TIMES[pd(d).getDay()].map(x=>info(d,x)).filter(i=>i.sid&&!i.cancelled&&i.st):[];
+ const list=timesFor(d).map(x=>info(d,x)).filter(i=>i.sid&&!i.cancelled&&i.st);
  const hint=w===6?'מוצאי שבת: זה הזמן לשלוח תזכורות לשיעורי יום ראשון.':w===5?'את התזכורות לשיעורי יום ראשון שולחים במוצאי שבת.':'';
  return `<div class="bar"><h2>תזכורות לשיעורי ${DAYN[pd(d).getDay()]} ${dm(d)}</h2><input type="date" id="rm-d" value="${d}" style="width:auto" aria-label="תאריך השיעורים"></div>
  ${hint?`<div class="note">${hint}</div>`:''}
@@ -361,7 +381,7 @@ function vRem(){
  <textarea id="ptpl" aria-label="נוסח תזכורת לתשלום">${esc(S.settings.main?.payTpl||DEF_PAY)}</textarea>
  <div class="acts" style="margin-top:8px"><button class="g" id="tpl-s">שמרי נוסחים</button><button class="g" id="tpl-r">חזרה לנוסחים המקוריים</button></div>`;
 }
-function freeSlots(){const t=today(),out=[];for(const w of[0,2,4])for(const tm of TIMES[w])if(!Object.values(S.slots).some(s=>s.day===w&&s.time===tm&&(!s.to||s.to>t)))out.push([w,tm]);return out}
+function freeSlots(){const t=today(),out=[],all=[];for(const w of[0,2,4])for(const tm of TIMES[w])all.push([w,tm]);for(const e of Object.values(S.extra))if(e.weekly&&(!e.to||e.to>t)&&!all.some(([w,tm])=>w===e.day&&tm===e.time))all.push([e.day,e.time]);all.sort((a,b)=>a[0]-b[0]||a[1].localeCompare(b[1]));for(const[w,tm]of all)if(!Object.values(S.slots).some(s=>s.day===w&&s.time===tm&&(!s.to||s.to>t)))out.push([w,tm]);return out}
 function vWait(){
  const arr=Object.entries(S.students).filter(([,s])=>s.status==='waiting').sort((a,b)=>(a[1].created||0)-(b[1].created||0)),fs=freeSlots();
  return `<div class="bar"><h2>רשימת ממתינים</h2><button data-new="waiting">+ הוסיפי ממתין/ה</button></div>
@@ -386,10 +406,11 @@ function render(){
 }
 addEventListener('hashchange',()=>{if(!loaded)return;$('#main').innerHTML='';render()});
 $('#main').addEventListener('click',async e=>{
- const b=e.target.closest('[data-slot],[data-off],[data-wk],[data-td],[data-pm],[data-pay],[data-new],[data-edit],[data-pre],[data-place],[data-wa],[data-wap],#tpl-s,#tpl-r');if(!b)return;
+ const b=e.target.closest('[data-addx],[data-slot],[data-off],[data-wk],[data-td],[data-pm],[data-pay],[data-new],[data-edit],[data-pre],[data-place],[data-wa],[data-wap],#tpl-s,#tpl-r');if(!b)return;
  const D=b.dataset;
  if(D.slot){const[d,t]=D.slot.split('|');slotDlg(d,t)}
  else if(D.off)offDlg(D.off);
+ else if(D.addx)addxDlg();
  else if(D.wk!==undefined){wk=D.wk==='0'?addD(new Date(),-new Date().getDay()):addD(wk,-D.wk);render()}
  else if(D.td){tdDate=ymd(addD(pd(tdDate),+D.td));render()}
  else if(D.pm!==undefined){if(D.pm==='0'){pm=new Date().getMonth();py=new Date().getFullYear()}else{pm+=+D.pm;if(pm<0){pm=11;py--}if(pm>11){pm=0;py++}}render()}

@@ -239,17 +239,27 @@ function slotDlg(date,time){
 
 function addxDlg(){
  const d0=ymd(addD(wk,Math.max(0,Math.min(6,ymd(new Date())>=ymd(wk)&&ymd(new Date())<=ymd(addD(wk,6))?new Date().getDay():0))));
- dlg(`<h3>הוספת שעת שיעור</h3><p>למשל שעה בבוקר. השעה תופיע בלוח כמשבצת פנויה, ואז אפשר לשבץ בה תלמיד.</p>
+ dlg(`<h3>הוספת שעה</h3><p>למשל שעה בבוקר לתלמיד או למטופל/ת. אפשר לבחור כבר עכשיו מי מגיע, או להשאיר משבצת פנויה.</p>
   <div class="grid2"><label>תאריך<input id="x-d" type="date" value="${d0}"></label><label>שעה<input id="x-t" type="time" value="09:00" step="900"></label></div>
   <fieldset style="margin-top:12px"><legend>חד־פעמי או קבוע</legend>
    <label class="radio"><input type="radio" name="x-k" id="x-once" checked> חד־פעמי, רק בתאריך הזה</label>
    <label class="radio"><input type="radio" name="x-k" id="x-week"> קבוע, כל שבוע מהתאריך הזה</label></fieldset>
-  <button type="button" id="x-go">הוסיפי</button>`);
- $('#x-go').onclick=async()=>{const date=$('#x-d').value,time=$('#x-t').value;
+  <label style="margin-top:4px">מי מגיע/ה (לא חובה)<select id="x-who"><option value="">אף אחד עדיין, רק משבצת פנויה</option><option value="__new">+ מטופל/ת חדש/ה</option>${Object.entries(S.students).filter(([,s])=>s.status!=='left').sort((a,b)=>(a[1].kind==='patient'?0:1)-(b[1].kind==='patient'?0:1)||a[1].name.localeCompare(b[1].name,'he')).map(([id,s])=>`<option value="${esc(id)}">${esc(s.name)}${s.kind==='patient'?' (מטופל/ת)':''}</option>`).join('')}</select></label>
+  <div id="x-new" hidden><fieldset style="margin-top:12px"><legend>מטופל/ת חדש/ה</legend><div class="grid2"><label>שם<input id="xn-name"></label><label>טלפון<input id="xn-phone" type="tel" inputmode="tel"></label><label>תעריף לשעה (₪)<input id="xn-rate" inputmode="numeric"></label></div></fieldset></div>
+  <div style="margin-top:12px"><button type="button" id="x-go">הוסיפי</button></div>`);
+ $('#x-who').onchange=e=>{$('#x-new').hidden=e.target.value!=='__new'};
+ $('#x-go').onclick=async()=>{const date=$('#x-d').value,time=$('#x-t').value;let who=$('#x-who').value;
   if(!date||!/^\d\d:\d\d$/.test(time)){toast('בחרי תאריך ושעה');return}
   if(timesFor(date).includes(time)){toast('כבר יש שיעור בשעה הזו');return}
-  const weekly=$('#x-week').checked;
-  if(await save(()=>db.collection('extra').add({date,time,weekly,day:pd(date).getDay(),to:''}))){cdlg();wk=addD(pd(date),-pd(date).getDay());if(cur()==='week')render();toast('השעה נוספה')}};
+  const weekly=$('#x-week').checked;let np=null;
+  if(who==='__new'){np={name:$('#xn-name').value.trim(),phone:$('#xn-phone').value.trim(),rate:Number($('#xn-rate').value.replace(/[^\d.]/g,''))||0};
+   if(!np.name||!np.phone||!np.rate){toast('למטופל/ת חדש/ה צריך שם, טלפון ותעריף');return}}
+  if(await save(async()=>{
+   if(np){const r=await db.collection('students').add({...np,kind:'patient',status:'active',credit:0,created:Date.now()});who=r.id}
+   await db.collection('extra').add({date,time,weekly,day:pd(date).getDay(),to:''});
+   if(who){if(weekly)await db.collection('slots').add({sid:who,day:pd(date).getDay(),time,from:date,to:''});else await db.doc('lessons/'+key(date,time)).set({date,time,sid:who,temp:true,state:'',method:'',amount:0});
+    if(S.students[who]?.status==='waiting')await db.doc('students/'+who).update({status:'active'})}
+  })){cdlg();wk=addD(pd(date),-pd(date).getDay());if(cur()==='week')render();toast(who?'נוסף ושובץ':'השעה נוספה')}};
 }
 function repDlg(i,head){
  const opts=Object.entries(S.students).filter(([id,s])=>id!==i.sid&&(s.status==='active'||s.status==='waiting')).sort((a,b)=>a[1].name.localeCompare(b[1].name,'he'));
@@ -268,24 +278,25 @@ function offDlg(date){
 }
 
 const F=[['name','שם התלמיד/ה'],['grade','כיתה'],['phone','טלפון תלמיד/ה','tel'],['hood','שכונה / מאיפה מגיע'],['mom','שם האם'],['momPhone','טלפון האם','tel'],['xName','שם לטלפון הנוסף'],['xPhone','טלפון נוסף','tel'],['rate','תעריף לשעה (₪)','num'],['status','מצב'],['avail','זמינות (לממתינים)']];
-function stDlg(id,status){
- const s=id?S.students[id]:{status:status||'active'};if(!s)return;
+function stDlg(id,status,kind){
+ const s=id?S.students[id]:{status:status||'active',kind:kind||''};if(!s)return;
+ const pt=s.kind==='patient';
  const fld=([k,l,t])=>k==='grade'?`<label>${l}<select id="f-grade">${GRADES.map(g=>`<option${s.grade===g?' selected':''}>${esc(g)}</option>`).join('')}</select></label>`
   :k==='status'?`<label>${l}<select id="f-status">${[['active','פעיל/ה'],['waiting','ממתין/ה'],['left','סיים/ה']].map(([v,n])=>`<option value="${v}"${s.status===v?' selected':''}>${n}</option>`).join('')}</select></label>`
-  :`<label>${l}<input id="f-${k}" ${t==='tel'?'type="tel" inputmode="tel"':t==='num'?'inputmode="numeric"':''} value="${esc(s[k]??'')}"></label>`;
+  :`<label>${pt&&k==='phone'?'טלפון':pt&&k==='name'?'שם המטופל/ת':l}<input id="f-${k}" ${t==='tel'?'type="tel" inputmode="tel"':t==='num'?'inputmode="numeric"':''} value="${esc(s[k]??'')}"></label>`;
  const g=ks=>F.filter(f=>ks.includes(f[0])).map(fld).join('');
- dlg(`<h3>${id?'עריכת '+esc(s.name):'תלמיד/ה חדש/ה'}</h3>
-  <fieldset><legend>התלמיד/ה</legend><div class="grid2">${g(['name','grade','phone','hood'])}</div></fieldset>
+ dlg(`<h3>${id?'עריכת '+esc(s.name):pt?'מטופל/ת חדש/ה':'תלמיד/ה חדש/ה'}</h3>
+  ${pt?`<fieldset><legend>המטופל/ת</legend><div class="grid2">${g(['name','phone','rate','status'])}</div></fieldset>`:`<fieldset><legend>התלמיד/ה</legend><div class="grid2">${g(['name','grade','phone','hood'])}</div></fieldset>
   <fieldset><legend>אנשי קשר</legend><div class="grid2">${g(['mom','momPhone','xName','xPhone'])}</div></fieldset>
-  <fieldset><legend>תשלום ומצב</legend><div class="grid2">${g(['rate','status'])}</div><div style="margin-top:10px">${g(['avail'])}</div></fieldset>
+  <fieldset><legend>תשלום ומצב</legend><div class="grid2">${g(['rate','status'])}</div><div style="margin-top:10px">${g(['avail'])}</div></fieldset>`}
   ${id?`<p style="color:var(--soft)">משבצות קבועות: ${esc(slotsOf(id)||'אין')} · יתרה מראש: ${nis(s.credit)}</p>`:''}
   <div class="acts"><button type="button" id="f-save">שמרי</button>${id?`<button type="button" class="g" id="f-pre">תשלום מראש</button>`:''}</div>`);
  $('#f-save').onclick=async()=>{
-  const o={};for(const[k]of F)o[k]=$('#f-'+k).value.trim();
+  const o={};for(const[k]of F){const el=$('#f-'+k);if(el)o[k]=el.value.trim()}if(!id)o.kind=s.kind||'';
   if(!o.name){toast('חסר שם');$('#f-name').focus();return}
   o.rate=Number(o.rate.replace(/[^\d.]/g,''))||0;
   if(!o.rate){toast('חסר תעריף');$('#f-rate').focus();return}
-  if(!o.phone&&!o.momPhone&&!o.xPhone){toast('צריך לפחות מספר טלפון אחד');return}
+  if(!o.phone&&!(pt?0:o.momPhone||o.xPhone)){toast('צריך לפחות מספר טלפון אחד');return}
   const ok=await save(async()=>{if(id){await db.doc('students/'+id).update(o);if(o.status!=='active'){const t=today();for(const[sl,v]of Object.entries(S.slots))if(v.sid===id&&(!v.to||v.to>t))await db.doc('slots/'+sl).update({to:t})}}else await db.collection('students').add({...o,credit:0,created:Date.now()})});
   if(ok){cdlg();toast('נשמר')}
  };
@@ -305,7 +316,7 @@ function slotsOf(id){const t=today();return Object.values(S.slots).filter(s=>s.s
 /* ---------- views ---------- */
 function vWeek(){
  const days=[0,1,2,3,4,5,6].map(o=>ymd(addD(wk,o))).filter(d=>timesFor(d).length),t=today();
- return `<div class="bar"><h2>שבוע ${dm(days[0])}–${dm(ymd(addD(wk,6)))}</h2><button class="g" data-wk="7" aria-label="שבוע קודם">→ הקודם</button><button class="g" data-wk="0">השבוע</button><button class="g" data-wk="-7" aria-label="שבוע הבא">הבא ←</button><button data-addx="1">+ הוספת שעה</button></div>
+ return `<div class="bar"><h2>שבוע ${dm(days[0])}–${dm(ymd(addD(wk,6)))}</h2><button class="g" data-wk="7" aria-label="שבוע קודם">→ הקודם</button><button class="g" data-wk="0">השבוע</button><button class="g" data-wk="-7" aria-label="שבוע הבא">הבא ←</button><button data-addx="1">+ הוספת שעה / מטופל</button></div>
  <div class="week" style="--n:${days.length}">${days.map(d=>{const o=S.off[d];return `<div><div class="dh${o?' isoff':''}"><b>${DAYN[pd(d).getDay()]} ${dm(d)}${d===t?' · היום':''}</b><button class="g" data-off="${d}">${o?'יום חופש · החזירי':'בטלי יום'}</button></div>
  ${timesFor(d).map(tm=>{const i=info(d,tm),[lab,c]=label(i);
   if(!i.sid)return `<button class="cell free" data-slot="${d}|${tm}"><time>${tm}</time><span><b>${o?'—':'פנוי'}</b><small>${o?'':'+ שבצי'}</small></span></button>`;
@@ -321,17 +332,17 @@ function vToday(){
   return `<div><time>${i.time}</time><span><b>${esc(sname(i.st))}</b><small>${nis(i.rate)}${i.temp?' · זמני':''} · <span class="tag ${c}">${esc(lab||'טרם סומן')}</span></small></span><div class="acts">${i.cancelled?(i.state==='cancelled'?`<button class="g" data-pay="" data-d="${i.date}" data-t="${i.time}">החזירי</button>`:''):payButtons(i)+((i.state==='unpaid'||(!i.state&&ended(i)))?payRow(i,false):'')+`<button class="g" data-slot="${i.date}|${i.time}">עוד</button>`}</div></div>`}).join('')}</div>`}`;
 }
 function vStudents(){
- return `<div class="bar"><h2>תלמידים</h2><button data-new="active">+ תלמיד/ה חדש/ה</button></div>
- <div class="bar"><input id="st-q" placeholder="חיפוש לפי שם" value="${esc(stSearch)}" style="flex:1 1 200px;width:auto" aria-label="חיפוש"><select id="st-f" style="width:auto" aria-label="סינון">${[['active','פעילים'],['waiting','ממתינים'],['left','סיימו'],['all','כולם']].map(([v,n])=>`<option value="${v}"${stFilter===v?' selected':''}>${n}</option>`).join('')}</select></div><div id="st-list"></div>`;
+ return `<div class="bar"><h2>תלמידים ומטופלים</h2><button data-new="active">+ תלמיד/ה חדש/ה</button><button class="g" data-new="active" data-kind="patient">+ מטופל/ת חדש/ה</button></div>
+ <div class="bar"><input id="st-q" placeholder="חיפוש לפי שם" value="${esc(stSearch)}" style="flex:1 1 200px;width:auto" aria-label="חיפוש"><select id="st-f" style="width:auto" aria-label="סינון">${[['active','פעילים'],['patients','מטופלים'],['waiting','ממתינים'],['left','סיימו'],['all','כולם']].map(([v,n])=>`<option value="${v}"${stFilter===v?' selected':''}>${n}</option>`).join('')}</select></div><div id="st-list"></div>`;
 }
 const tel=(p,n)=>p?`<a href="tel:${esc(p.replace(/[^\d+]/g,''))}">${esc(p)}</a>${n?' ('+esc(n)+')':''}`:'';
 function stList(){
- const q=stSearch.trim(),arr=Object.entries(S.students).filter(([,s])=>(stFilter==='all'||s.status===stFilter)&&(!q||s.name.includes(q))).sort((a,b)=>a[1].name.localeCompare(b[1].name,'he'));
- $('#st-list').innerHTML=arr.length?`<div class="cards">${arr.map(([id,s])=>`<div class="card"><h3>${esc(s.name)}</h3>
-  <p>כיתה <b>${esc(s.grade||'')}</b> · ${esc(s.hood||'')} · <b>${nis(s.rate)}</b> לשעה</p>
+ const q=stSearch.trim(),arr=Object.entries(S.students).filter(([,s])=>(stFilter==='all'||(stFilter==='patients'?s.kind==='patient'&&s.status!=='left':s.status===stFilter))&&(!q||s.name.includes(q))).sort((a,b)=>a[1].name.localeCompare(b[1].name,'he'));
+ $('#st-list').innerHTML=arr.length?`<div class="cards">${arr.map(([id,s])=>`<div class="card"><h3>${esc(s.name)}${s.kind==='patient'?' <span class="tag tmp">מטופל/ת</span>':''}</h3>
+  <p>${s.kind==='patient'?'':`כיתה <b>${esc(s.grade||'')}</b> · ${esc(s.hood||'')} · `}<b>${nis(s.rate)}</b> לשעה</p>
   <p>שיעורים: <b>${esc(slotsOf(id)||(s.status==='waiting'?'ממתין/ה':'אין משבצת'))}</b></p>
   ${(+s.credit||0)?`<p>יתרה מראש: <b>${nis(s.credit)}</b></p>`:''}
-  <p>${[tel(s.momPhone,s.mom?'אמא '+s.mom:'אמא'),tel(s.phone,'תלמיד/ה'),tel(s.xPhone,s.xName)].filter(Boolean).join(' · ')}</p>
+  <p>${[tel(s.momPhone,s.mom?'אמא '+s.mom:'אמא'),tel(s.phone,s.kind==='patient'?'':'תלמיד/ה'),tel(s.xPhone,s.xName)].filter(Boolean).join(' · ')}</p>
   <div class="acts"><button class="g" data-edit="${esc(id)}">פרטים ועריכה</button><button class="g" data-pre="${esc(id)}">תשלום מראש</button></div></div>`).join('')}</div>`
  :`<div class="empty">${Object.keys(S.students).length?'אין תלמידים שמתאימים לחיפוש.':'עדיין אין תלמידים. לחצי על "תלמיד/ה חדש/ה" כדי להתחיל.'}</div>`;
 }
@@ -354,7 +365,7 @@ function vPayments(){
 }
 function nextLessonDay(from){let d=addD(pd(from),1);for(let n=0;n<60&&!timesFor(ymd(d)).length;n++)d=addD(d,1);return ymd(d)}
 const wa=p=>{let d=String(p||'').replace(/\D/g,'');if(!d)return'';if(d.startsWith('0'))d='972'+d.slice(1);return d};
-function recips(st){return[[st.momPhone,st.mom||'אמא','אמא'],[st.phone,st.name,'תלמיד/ה'],[st.xPhone,st.xName||'טלפון נוסף','נוסף']].filter(r=>wa(r[0]))}
+function recips(st){if(st.kind==='patient')return wa(st.phone)?[[st.phone,st.name,'מטופל/ת']]:[];return[[st.momPhone,st.mom||'אמא','אמא'],[st.phone,st.name,'תלמיד/ה'],[st.xPhone,st.xName||'טלפון נוסף','נוסף']].filter(r=>wa(r[0]))}
 function waHref(i,ri,pay){const r=recips(i.st)[ri];if(!r)return'#';const txt=(pay?(S.settings.main?.payTpl||DEF_PAY):(S.settings.main?.tpl||DEF_TPL)).replaceAll('{סכום}',String(+(i.L?.amount)||i.rate)).replaceAll('{נמען}',r[1]).replaceAll('{תלמיד}',i.st.name).replaceAll('{יום}',DAYN[pd(i.date).getDay()]).replaceAll('{תאריך}',dm(i.date)).replaceAll('{שעה}',i.time);return 'https://wa.me/'+wa(r[0])+'?text='+encodeURIComponent(txt)}
 function ended(i){if(i.date<today())return true;if(i.date>today())return false;const[h,m]=i.time.split(':').map(Number),n=new Date();return n.getHours()*60+n.getMinutes()>=h*60+m+60}
 function unpaid(){return occ(ymd(addD(new Date(),-60)),today()).filter(i=>i.st&&(i.state==='unpaid'||(!i.state&&ended(i)))).reverse()}
@@ -415,7 +426,7 @@ $('#main').addEventListener('click',async e=>{
  else if(D.td){tdDate=ymd(addD(pd(tdDate),+D.td));render()}
  else if(D.pm!==undefined){if(D.pm==='0'){pm=new Date().getMonth();py=new Date().getFullYear()}else{pm+=+D.pm;if(pm<0){pm=11;py--}if(pm>11){pm=0;py++}}render()}
  else if(D.pay!==undefined){await pay(info(D.d,D.t),D.pay,D.m||'')}
- else if(D.new)stDlg(null,D.new);
+ else if(D.new)stDlg(null,D.new,D.kind);
  else if(D.edit)stDlg(D.edit);
  else if(D.pre)preDlg(D.pre);
  else if(D.place)placeDlg(D.place);

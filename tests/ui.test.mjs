@@ -114,3 +114,35 @@ test('add a one-time morning hour and a weekly hour, then schedule into it', asy
   // waiting list free slots include the weekly extra hour only if free: Noa holds it now
   assert.deepEqual(errs, []);
 });
+
+test('add a new morning patient from the add-hour dialog, short patient card', async () => {
+  const env = { DATA: memKV(), ACCESS_CODE: '4321' };
+  const route = router(env);
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://app.test/#week', beforeParse(w) { w.fetch = (u, i) => route(u, i); w.localStorage.setItem('code', '4321'); } });
+  const w = dom.window, d = w.document, $ = s => d.querySelector(s);
+  const errs = []; w.addEventListener('error', e => errs.push(e.message));
+  await sl(80);
+  const now = new Date(), wed = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay() + 10);
+  const ymd = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+  $('[data-addx]').click(); await sl(5);
+  $('#x-d').value = ymd(wed); $('#x-t').value = '10:30'; $('#x-week').checked = true;
+  $('#x-who').value = '__new'; $('#x-who').dispatchEvent(new w.Event('change'));
+  assert.equal($('#x-new').hidden, false);
+  $('#xn-name').value = 'רונית'; $('#xn-phone').value = '050-555-0111'; $('#xn-rate').value = '200';
+  $('#x-go').click(); await sl(80);
+  assert.match($('[data-slot="' + ymd(wed) + '|10:30"]').textContent, /רונית/);
+  w.location.hash = '#students'; await sl(30);
+  assert.match($('.card').textContent, /מטופל\/ת/);
+  $('[data-edit]').click(); await sl(5);
+  const ids = [...d.querySelectorAll('#box input,#box select')].map(e => e.id).sort();
+  assert.deepEqual(ids, ['f-name', 'f-phone', 'f-rate', 'f-status']);
+  $('#f-rate').value = '220'; $('#f-save').click(); await sl(60);
+  const all = await (await route('/api/data', { headers: { 'x-code': '4321' } })).json();
+  const p = Object.values(all.students)[0];
+  assert.equal(p.kind, 'patient'); assert.equal(p.rate, 220); assert.equal(p.mom, undefined);
+  w.location.hash = '#reminders'; await sl(30);
+  $('#rm-d').value = ymd(wed); $('#rm-d').dispatchEvent(new w.Event('change', { bubbles: true })); await sl(20);
+  assert.match($('main').textContent, /מטופל\/ת: רונית/);
+  assert.deepEqual(errs, []);
+});

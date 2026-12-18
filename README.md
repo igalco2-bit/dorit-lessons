@@ -11,6 +11,8 @@
 1. Workers & Pages → Create application → From Git repository → this repository → Deploy (defaults).
 2. The Worker → Settings → Variables and Secrets → Add → type Secret, name `ACCESS_CODE`, value = the login code → Deploy.
 
+Pushes to `main` deploy automatically (Workers Builds). If builds stop, check Settings → Builds for a "disconnected from your Git account" notice and re-grant the Cloudflare GitHub app access to this repository.
+
 ## Local development
 ```
 npm install
